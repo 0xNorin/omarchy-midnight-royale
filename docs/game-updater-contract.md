@@ -1,6 +1,20 @@
-# Game updater contract (proposal)
+# Game updater contract (archived proposal)
 
-> **Status: proposal, not an implemented contract.**
+> **Status: archived / superseded.**
+>
+> Starting with Midnight Royale v2.1.1, Midnight Royale became open source
+> under the MIT License and the old commercial signed in-app updater and
+> `commerce.0xnorin.app` service were retired. Official releases are now
+> published directly on `https://0xnorin.app/downloads/stable.json`, and this
+> Omarchy plugin (`0.2.0+`) offers both instant SSH play
+> (`ssh play.0xnorin.app`) and source-pinned local installs/upgrades into
+> `~/.local/bin/midnight-royale`.
+>
+> The original pre-open-source proposal is kept below for historical context.
+
+---
+
+> *Original status note (v0.1.0):*
 >
 > Midnight Royale does not currently expose a safe, documented, non-interactive
 > command-line update entry point, so this Omarchy plugin uses the safe

@@ -6,43 +6,72 @@
 
 var APP_ID = "app.0xnorin.midnight-royale"
 
-// Official URL. The plugin opens this in a browser; it never runs an
-// installer script from it.
+// Official URLs and SSH endpoint. The plugin opens WEBSITE_URL in a browser
+// or launches the system ssh client against SSH_HOST with standard OpenSSH
+// host key verification enabled; it never runs an installer script from it.
 var WEBSITE_URL = "https://0xnorin.app/midnight-royale/"
+var SSH_HOST = "play.0xnorin.app"
+var SSH_COMMAND = "ssh play.0xnorin.app"
+var SSH_DOCS_URL = "https://0xnorin.app/docs/midnight-royale/start-here/ssh-play/"
+var SSH_HOST_FINGERPRINT = "SHA256:rhzptoHXUp4e1R77JwxauWNsTjMLG/AbSjBNskxXxcw"
 
 // ---- Bootstrap install trust boundary (PINNED, reviewed in source) ----
 //
-// The FIRST installation does not trust any remote, unsigned metadata. The
-// artifact URL, version and SHA-256 below are pinned in this reviewed source
-// and were independently confirmed against the production release material
-// (the release's own SHA256SUMS.txt) when this patch was prepared. A bootstrap
-// install downloads exactly this artifact from exactly this host and verifies
-// exactly this digest. Nothing fetched from the network can change these
-// values.
-//
-// Future application updates are delegated to Midnight Royale's own signed
-// updater; this plugin never re-implements it.
-var BOOTSTRAP_VERSION = "1.0.9"
-var BOOTSTRAP_URL = "https://commerce.0xnorin.app/releases/1.0.9/MidnightRoyale-0xNorin-1.0.9-linux-amd64.tar.gz"
-var BOOTSTRAP_SHA256 = "f4caba3728dea40d24f6776d22e002a10d35016014c72c079dd0a715aa2f6f74"
+// Local installation does not trust any remote, unsigned metadata. The
+// artifact URLs, version, archive layouts and SHA-256 digests below are pinned
+// in this reviewed source and were independently confirmed against the
+// production release material (https://0xnorin.app/downloads/2.2.0/SHA256SUMS
+// and the published Linux zip archives) when this release was prepared.
+// Nothing fetched from the network can change these values.
+var BOOTSTRAP_VERSION = "2.2.0"
+var BOOTSTRAP_EXECUTABLE = "midnight-royale"
 
-// The only host a bootstrap download may target. The pinned URL above is
+// The only host a bootstrap download may target. The pinned URLs below are
 // already on this host; this allowlist is an independent, defense-in-depth
 // check applied before any download.
-var ALLOWED_DOWNLOAD_HOST = "commerce.0xnorin.app"
+var ALLOWED_DOWNLOAD_HOST = "0xnorin.app"
 
-// The exact, flat release layout of the pinned bootstrap archive. Every
-// archive member must be one of these regular files; the executable that gets
-// installed is BOOTSTRAP_EXECUTABLE. Anything else (directories, symlinks,
-// hardlinks, devices, FIFOs, extra files, nested paths) is rejected.
-var BOOTSTRAP_ALLOWED_MEMBERS = ["midnight-royale", "README.md", "THIRD-PARTY-NOTICES.txt"]
-var BOOTSTRAP_EXECUTABLE = "midnight-royale"
+var BOOTSTRAP_ARTIFACTS = {
+  amd64: {
+    arch: "amd64",
+    url: "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-amd64.zip",
+    sha256: "90358c52c946dc01448d4ae1b1700ea6e21f63306586f96923e8ea5f9fe666b7",
+    dir: "midnight-royale-2.2.0-linux-amd64",
+    allowedDir: "midnight-royale-2.2.0-linux-amd64/",
+    executableMember: "midnight-royale-2.2.0-linux-amd64/midnight-royale",
+    allowedFiles: [
+      "midnight-royale-2.2.0-linux-amd64/midnight-royale",
+      "midnight-royale-2.2.0-linux-amd64/LICENSE",
+      "midnight-royale-2.2.0-linux-amd64/README.md",
+      "midnight-royale-2.2.0-linux-amd64/THIRD-PARTY-NOTICES.txt"
+    ]
+  },
+  arm64: {
+    arch: "arm64",
+    url: "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-arm64.zip",
+    sha256: "4e60cfb534c9a9f0865602a876f2df37401b3a63947b099c744f610c4f99e6ef",
+    dir: "midnight-royale-2.2.0-linux-arm64",
+    allowedDir: "midnight-royale-2.2.0-linux-arm64/",
+    executableMember: "midnight-royale-2.2.0-linux-arm64/midnight-royale",
+    allowedFiles: [
+      "midnight-royale-2.2.0-linux-arm64/midnight-royale",
+      "midnight-royale-2.2.0-linux-arm64/LICENSE",
+      "midnight-royale-2.2.0-linux-arm64/README.md",
+      "midnight-royale-2.2.0-linux-arm64/THIRD-PARTY-NOTICES.txt"
+    ]
+  }
+}
+
+// Convenience aliases for the default Linux amd64 bootstrap pin.
+var BOOTSTRAP_URL = BOOTSTRAP_ARTIFACTS.amd64.url
+var BOOTSTRAP_SHA256 = BOOTSTRAP_ARTIFACTS.amd64.sha256
+var BOOTSTRAP_ALLOWED_MEMBERS = BOOTSTRAP_ARTIFACTS.amd64.allowedFiles
 
 // The public, unsigned release record the website consumes. This is
 // DISPLAY-ONLY update metadata: it is read to show whether a newer version
 // exists. It never supplies an artifact URL or a checksum, and it never
 // decides what gets installed or trusted.
-var UPDATE_METADATA_URL = "https://commerce.0xnorin.app/releases/stable.json"
+var UPDATE_METADATA_URL = "https://0xnorin.app/downloads/stable.json"
 
 // Strict size cap for the release metadata response (64 KiB), in addition to
 // the timeout. Oversized responses fail closed into "update unavailable".
@@ -66,7 +95,7 @@ var UPDATE_CURRENT = "current"
 var UPDATE_AVAILABLE = "update"
 var UPDATE_UNAVAILABLE = "unavailable"
 
-// "Midnight Royale 1.0.3" -> "1.0.3"; null when the shape doesn't match.
+// "Midnight Royale 2.2.0" -> "2.2.0"; null when the shape doesn't match.
 // Parses defensively: a malformed or unexpected output is "not parsed",
 // never a crash and never a false version.
 function parseVersion(output) {
@@ -125,6 +154,30 @@ function parseSemver(raw) {
   return { nums: nums, pre: pre }
 }
 
+// Map `uname -m` output to pinned Linux artifact architecture names.
+function normalizeLinuxArch(machine) {
+  var m = String(machine === undefined || machine === null ? "" : machine).trim().toLowerCase()
+  if (m === "x86_64" || m === "amd64") return "amd64"
+  if (m === "aarch64" || m === "arm64") return "arm64"
+  return null
+}
+
+// Look up the reviewed, source-pinned Linux artifact for `uname -m`.
+// Never accepts URLs or digests from network metadata.
+function getBootstrapArtifact(machine) {
+  var arch = normalizeLinuxArch(machine)
+  if (arch === null) return null
+  return BOOTSTRAP_ARTIFACTS[arch] || null
+}
+
+// True when the user has an older local version than the source-pinned release,
+// so the plugin can safely offer a pinned local upgrade without trusting remote
+// metadata for any URL or checksum.
+function canInstallPinnedUpdate(installedVersion) {
+  if (!validSemver(installedVersion)) return false
+  return compareVersions(installedVersion, BOOTSTRAP_VERSION) < 0
+}
+
 // Parse the public stable release record defensively, DISPLAY-ONLY. Returns
 // { version } for a valid, published, stable record, or null for anything
 // malformed, withdrawn, wrong-app or wrong-channel. An oversized response
@@ -171,46 +224,103 @@ function isAllowedHost(url) {
   return m[1] === ALLOWED_DOWNLOAD_HOST
 }
 
-// Validate the verbose listing (`tar -tvf`) of the bootstrap archive BEFORE
-// extraction. Returns { ok, reason }. Rejects any entry that is not a regular
-// file, that has an unsafe or unexpected path, or that is outside the pinned
-// allowed release layout; requires the expected executable to be present
-// exactly once.
-function validateTarList(listing) {
-  var text = String(listing === undefined || listing === null ? "" : listing)
-  var lines = text.split("\n")
+// Validate a parsed archive member list against the exact pinned release
+// layout for `arch` ("amd64" or "arm64"). Only the pinned top-level directory
+// ('d', at most once) and the pinned regular files ('-', no duplicates) are
+// permitted; the expected executable must appear exactly once.
+function validateArchiveEntries(entries, arch) {
+  var artifact = getBootstrapArtifact(arch || "amd64")
+  if (!artifact) {
+    return { ok: false, reason: "unsupported architecture" }
+  }
   var seen = {}
   var foundExecutable = false
-  for (var i = 0; i < lines.length; i++) {
-    var line = lines[i].replace(/\s+$/, "")
-    if (line === "") continue
-    // The first character of a `tar -tvf` line is the entry type: '-' regular,
-    // 'd' directory, 'l' symlink, 'h' hardlink, 'b'/'c' device, 'p' FIFO, ...
-    var type = line[0]
-    if (type !== "-") {
-      return { ok: false, reason: "non-regular archive entry (type '" + type + "')" }
-    }
-    var m = /^\S+\s+\S+\s+\d+\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?\s+(.+)$/.exec(line)
-    if (!m) {
-      return { ok: false, reason: "unparseable archive entry" }
-    }
-    var name = m[1]
+  for (var i = 0; i < entries.length; i++) {
+    var entry = entries[i]
+    var type = entry.type
+    var name = entry.name
     if (isUnsafeArchivePath(name)) {
       return { ok: false, reason: "unsafe archive entry path: " + name }
     }
-    if (BOOTSTRAP_ALLOWED_MEMBERS.indexOf(name) === -1) {
+    if (type === "d") {
+      if (name !== artifact.allowedDir) {
+        return { ok: false, reason: "unexpected directory entry: " + name }
+      }
+      if (seen[name]) {
+        return { ok: false, reason: "duplicate archive entry: " + name }
+      }
+      seen[name] = true
+      continue
+    }
+    if (type !== "-") {
+      return { ok: false, reason: "non-regular archive entry (type '" + type + "')" }
+    }
+    if (artifact.allowedFiles.indexOf(name) === -1) {
       return { ok: false, reason: "archive entry outside allowed release layout: " + name }
     }
     if (seen[name]) {
       return { ok: false, reason: "duplicate archive entry: " + name }
     }
     seen[name] = true
-    if (name === BOOTSTRAP_EXECUTABLE) foundExecutable = true
+    if (name === artifact.executableMember) foundExecutable = true
   }
   if (!foundExecutable) {
-    return { ok: false, reason: "expected executable '" + BOOTSTRAP_EXECUTABLE + "' missing from archive" }
+    return { ok: false, reason: "expected executable '" + artifact.executableMember + "' missing from archive" }
   }
   return { ok: true, reason: "" }
+}
+
+// Validate the verbose listing (`bsdtar -tvf` or GNU `tar -tvf`) of a pinned
+// bootstrap archive BEFORE extraction. Returns { ok, reason }.
+function validateTarList(listing, arch) {
+  var text = String(listing === undefined || listing === null ? "" : listing)
+  var lines = text.split("\n")
+  var entries = []
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].replace(/\s+$/, "")
+    if (line === "") continue
+    var type = line[0]
+    // Reject non-regular/non-dir types immediately even before path matching
+    // (covers symlinks 'l', hardlinks 'h', devices 'b'/'c', FIFOs 'p', ...).
+    if (type !== "-" && type !== "d") {
+      return { ok: false, reason: "non-regular archive entry (type '" + type + "')" }
+    }
+    // Support both GNU tar ("YYYY-MM-DD HH:MM") and bsdtar ("Mon DD HH:MM|YYYY").
+    var m = /^\S+\s+\S+\s+\d+\s+\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}(?::\d{2})?\s+(.+)$/.exec(line)
+    if (!m) {
+      m = /^\S+\s+\d+\s+\S+\s+\S+\s+\d+\s+[A-Z][a-z]{2}\s+\d{1,2}\s+(?:\d{2}:\d{2}|\d{4})\s+(.+)$/.exec(line)
+    }
+    if (!m) {
+      return { ok: false, reason: "unparseable archive entry" }
+    }
+    entries.push({ type: type, name: m[1] })
+  }
+  return validateArchiveEntries(entries, arch)
+}
+
+// Validate the `unzip -Z` (zipinfo) listing of a pinned bootstrap .zip archive
+// BEFORE extraction. Returns { ok, reason }.
+function validateZipInfoList(listing, arch) {
+  var text = String(listing === undefined || listing === null ? "" : listing)
+  var lines = text.split("\n")
+  var entries = []
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].replace(/\r$/, "").replace(/\s+$/, "")
+    if (line === "") continue
+    if (/^Archive:\s+/.test(line)) continue
+    if (/^Zip file size:\s+\d+\s+bytes,\s+number of entries:\s+\d+$/.test(line)) continue
+    if (/^\d+\s+files?,\s+\d+\s+bytes\s+uncompressed,/.test(line)) continue
+    var m = /^([\-dlcbps][rwxstST-]{9})\s+\d+\.\d+\s+\S+\s+\d+\s+\S+\s+\S+\s+\d{2}-[A-Z][a-z]{2}-\d{2}\s+\d{2}:\d{2}\s+(.+)$/.exec(line)
+    if (!m) {
+      return { ok: false, reason: "unparseable zipinfo entry" }
+    }
+    var type = m[1][0]
+    if (type !== "-" && type !== "d") {
+      return { ok: false, reason: "non-regular archive entry (type '" + type + "')" }
+    }
+    entries.push({ type: type, name: m[2] })
+  }
+  return validateArchiveEntries(entries, arch)
 }
 
 // A single archive member name is unsafe if it is empty, absolute, a Windows
@@ -242,19 +352,19 @@ function isUpdateCheckDue(forced, lastCheckEpochMs, nowEpochMs) {
 
 // ---- Display strings (pure; QML binds these) ----
 
-function statusTitle(statusKey, installedVersion) {
+function statusTitle(statusKey, installedVersion, isUpdating) {
   switch (statusKey) {
-    case STATUS_NOT_INSTALLED: return "Midnight Royale is not installed"
-    case STATUS_INSTALLING: return "Installing Midnight Royale\u2026"
-    case STATUS_INSTALLED_UNPARSED: return "Midnight Royale is installed"
+    case STATUS_NOT_INSTALLED: return "Not installed locally"
+    case STATUS_INSTALLING: return isUpdating ? "Updating Midnight Royale\u2026" : "Installing Midnight Royale\u2026"
+    case STATUS_INSTALLED_UNPARSED: return "Installed locally"
     case STATUS_CHECKING: return "Checking Midnight Royale\u2026"
-    default: return "Installed \u00b7 v" + installedVersion
+    default: return "Installed locally \u00b7 v" + installedVersion
   }
 }
 
 function statusSubtitle(statusKey, updateState, latestVersion) {
   if (statusKey === STATUS_CHECKING || statusKey === STATUS_INSTALLING) return ""
-  if (statusKey === STATUS_NOT_INSTALLED) return ""
+  if (statusKey === STATUS_NOT_INSTALLED) return "Play now over SSH or install for offline play"
   if (statusKey === STATUS_INSTALLED_UNPARSED) return "Version unavailable"
   if (updateState === UPDATE_AVAILABLE) return "Update available \u00b7 v" + latestVersion
   if (updateState === UPDATE_UNAVAILABLE) return "Unable to check for updates"
@@ -265,8 +375,13 @@ if (typeof module !== "undefined") {
   module.exports = {
     APP_ID: APP_ID,
     WEBSITE_URL: WEBSITE_URL,
+    SSH_HOST: SSH_HOST,
+    SSH_COMMAND: SSH_COMMAND,
+    SSH_DOCS_URL: SSH_DOCS_URL,
+    SSH_HOST_FINGERPRINT: SSH_HOST_FINGERPRINT,
     UPDATE_METADATA_URL: UPDATE_METADATA_URL,
     BOOTSTRAP_VERSION: BOOTSTRAP_VERSION,
+    BOOTSTRAP_ARTIFACTS: BOOTSTRAP_ARTIFACTS,
     BOOTSTRAP_URL: BOOTSTRAP_URL,
     BOOTSTRAP_SHA256: BOOTSTRAP_SHA256,
     ALLOWED_DOWNLOAD_HOST: ALLOWED_DOWNLOAD_HOST,
@@ -285,11 +400,15 @@ if (typeof module !== "undefined") {
     parseVersion: parseVersion,
     validSemver: validSemver,
     compareVersions: compareVersions,
+    normalizeLinuxArch: normalizeLinuxArch,
+    getBootstrapArtifact: getBootstrapArtifact,
+    canInstallPinnedUpdate: canInstallPinnedUpdate,
     parseStableJson: parseStableJson,
     parseSha256Sum: parseSha256Sum,
     verifyChecksum: verifyChecksum,
     isAllowedHost: isAllowedHost,
     validateTarList: validateTarList,
+    validateZipInfoList: validateZipInfoList,
     isUpdateCheckDue: isUpdateCheckDue,
     statusTitle: statusTitle,
     statusSubtitle: statusSubtitle

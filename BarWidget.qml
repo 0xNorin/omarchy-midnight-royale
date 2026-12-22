@@ -6,10 +6,10 @@ import qs.Ui
 import "Model.js" as Model
 
 // A minimal spade glyph in the Omarchy bar. Left click toggles the details
-// panel, which detects the installed game, reports its version, and offers
-// Play / Website / Installation & Updates actions. The game itself remains
-// fully independent of this plugin; nothing here contains the binary, payment
-// logic, entitlements or an updater.
+// panel, which lets the user play immediately over SSH (`ssh play.0xnorin.app`)
+// or download, verify (SHA-256) and install the pinned Midnight Royale binary
+// locally for offline play. The game itself remains fully independent of this
+// plugin.
 BarWidget {
   id: root
   moduleName: "app.0xnorin.midnight-royale"

@@ -6,42 +6,94 @@
 const assert = require("assert");
 const M = require("../Model.js");
 
-// ---- Fixtures: `tar -tvf` listings (matching real GNU tar output) ----
+// ---- Fixtures: `bsdtar -tvf` & GNU `tar -tvf` listings ----
 
-// The real pinned 1.0.9 Linux amd64 archive layout.
-const TAR_VALID = [
-  "-rwxr-xr-x 0/0        28187490 1970-01-01 01:00 midnight-royale",
-  "-rwxr-xr-x 0/0             681 1970-01-01 01:00 README.md",
-  "-rw-r--r-- 0/0           92328 1970-01-01 01:00 THIRD-PARTY-NOTICES.txt",
+const TAR_VALID_BSDTAR_AMD64 = [
+  "drwxr-xr-x  0 0      0           0 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/",
+  "-rw-r--r--  0 0      0        1474 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/LICENSE",
+  "-rwxr-xr-x  0 0      0    12181767 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale",
+  "-rw-r--r--  0 0      0       64769 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/THIRD-PARTY-NOTICES.txt",
+  "-rwxr-xr-x  0 0      0        1911 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/README.md",
 ].join("\n");
 
-// A regular-file entry whose path traverses upward.
+const TAR_VALID_GNU_ARM64 = [
+  "drwxr-xr-x 0/0               0 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/",
+  "-rw-r--r-- 0/0            1474 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/LICENSE",
+  "-rwxr-xr-x 0/0        11862279 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/midnight-royale",
+  "-rw-r--r-- 0/0           64769 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/THIRD-PARTY-NOTICES.txt",
+  "-rwxr-xr-x 0/0            1911 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/README.md",
+].join("\n");
+
 const TAR_TRAVERSAL =
-  "-rw-r--r-- 0/0               0 1970-01-01 01:00 ../../etc/passwd\n";
+  "-rw-r--r-- 0/0               0 2026-12-22 20:31 ../../etc/passwd\n";
 
-// A regular-file entry with an absolute path.
 const TAR_ABSOLUTE =
-  "-rw-r--r-- 0/0               0 1970-01-01 01:00 /tmp/evil\n";
+  "-rw-r--r-- 0/0               0 2026-12-22 20:31 /tmp/evil\n";
 
-// A symbolic-link entry (type 'l').
 const TAR_SYMLINK =
-  "-rwxr-xr-x 0/0        28187490 1970-01-01 01:00 midnight-royale\n" +
-  "lrwxrwxrwx 0/0               0 1970-01-01 01:00 midnight-royale -> /etc/passwd\n";
+  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n" +
+  "lrwxrwxrwx 0/0               0 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/README.md -> /etc/passwd\n";
 
-// A hard-link entry (type 'h').
 const TAR_HARDLINK =
-  "-rwxr-xr-x 0/0        28187490 1970-01-01 01:00 midnight-royale\n" +
-  "hrw-r--r-- 0/0               0 1970-01-01 01:00 other link to midnight-royale\n";
+  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n" +
+  "hrw-r--r-- 0/0               0 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/README.md link to other\n";
 
-// A device (FIFO) entry — must be rejected as a special type.
 const TAR_FIFO =
-  "-rwxr-xr-x 0/0        28187490 1970-01-01 01:00 midnight-royale\n" +
-  "prw-r--r-- 0/0               0 1970-01-01 01:00 fifo\n";
+  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n" +
+  "prw-r--r-- 0/0               0 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/fifo\n";
 
-// A regular-file entry outside the allowed release layout.
 const TAR_UNEXPECTED =
-  "-rwxr-xr-x 0/0        28187490 1970-01-01 01:00 midnight-royale\n" +
-  "-rwxr-xr-x 0/0            1000 1970-01-01 01:00 evil.sh\n";
+  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n" +
+  "-rwxr-xr-x 0/0            1000 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/evil.sh\n";
+
+const TAR_UNEXPECTED_DIR =
+  "drwxr-xr-x 0/0               0 2026-12-22 20:31 evil-dir/\n" +
+  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n";
+
+// ---- Fixtures: `unzip -Z` (zipinfo) listings ----
+
+const ZIPINFO_VALID_AMD64 = [
+  "Archive:  /tmp/tmp.test/archive.zip",
+  "Zip file size: 8337125 bytes, number of entries: 5",
+  "drwxr-xr-x  3.0 unx        0 bx stor 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/",
+  "-rw-r--r--  3.0 unx     1474 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/LICENSE",
+  "-rwxr-xr-x  3.0 unx 12181767 bx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale",
+  "-rw-r--r--  3.0 unx    64769 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/THIRD-PARTY-NOTICES.txt",
+  "-rwxr-xr-x  3.0 unx     1911 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/README.md",
+  "5 files, 12249921 bytes uncompressed, 8336015 bytes compressed:  32.0%",
+].join("\n");
+
+const ZIPINFO_VALID_ARM64 = [
+  "Archive:  /tmp/tmp.test/archive.zip",
+  "Zip file size: 8089671 bytes, number of entries: 5",
+  "drwxr-xr-x  3.0 unx        0 bx stor 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/",
+  "-rw-r--r--  3.0 unx     1474 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/LICENSE",
+  "-rwxr-xr-x  3.0 unx 11862279 bx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/midnight-royale",
+  "-rw-r--r--  3.0 unx    64769 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/THIRD-PARTY-NOTICES.txt",
+  "-rwxr-xr-x  3.0 unx     1911 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/README.md",
+  "5 files, 11930433 bytes uncompressed, 8088561 bytes compressed:  32.2%",
+].join("\n");
+
+const ZIPINFO_SYMLINK = [
+  "Archive:  /tmp/tmp.test/sym.zip",
+  "Zip file size: 207 bytes, number of entries: 1",
+  "lrwxrwxrwx  2.0 unx       11 b- stor 80-Jan-01 00:00 midnight-royale-2.2.0-linux-amd64/midnight-royale",
+  "1 file, 11 bytes uncompressed, 11 bytes compressed:  0.0%",
+].join("\n");
+
+const ZIPINFO_TRAVERSAL = [
+  "Archive:  /tmp/tmp.test/bad.zip",
+  "Zip file size: 120 bytes, number of entries: 1",
+  "-rw-r--r--  2.0 unx        3 b- stor 80-Jan-01 00:00 ../escape",
+  "1 file, 3 bytes uncompressed, 3 bytes compressed:  0.0%",
+].join("\n");
+
+const ZIPINFO_BACKSLASH = [
+  "Archive:  /tmp/tmp.test/bad.zip",
+  "Zip file size: 120 bytes, number of entries: 1",
+  "-rw-r--r--  2.0 unx        3 b- stor 80-Jan-01 00:00 midnight-royale-2.2.0-linux-amd64\\..\\evil",
+  "1 file, 3 bytes uncompressed, 3 bytes compressed:  0.0%",
+].join("\n");
 
 // ---- Fixtures: stable.json payloads ----
 
@@ -49,12 +101,12 @@ const STABLE_VALID = JSON.stringify({
   app_id: "midnight-royale",
   channel: "stable",
   status: "published",
-  version: "1.0.9",
+  version: "2.2.0",
   artifacts: [
     {
       platform: "linux",
       architecture: "amd64",
-      download_url: "https://evil.example.com/pwn.tar.gz",
+      download_url: "https://evil.example.com/pwn.zip",
       sha256: "f".repeat(64),
     },
   ],
@@ -71,21 +123,60 @@ function test(name, fn) {
 
 // ---- Tests ----
 
+test("official endpoints and SSH constants", () => {
+  assert.strictEqual(M.WEBSITE_URL, "https://0xnorin.app/midnight-royale/");
+  assert.strictEqual(M.UPDATE_METADATA_URL, "https://0xnorin.app/downloads/stable.json");
+  assert.strictEqual(M.ALLOWED_DOWNLOAD_HOST, "0xnorin.app");
+  assert.strictEqual(M.SSH_HOST, "play.0xnorin.app");
+  assert.strictEqual(M.SSH_COMMAND, "ssh play.0xnorin.app");
+  assert.strictEqual(M.SSH_HOST_FINGERPRINT, "SHA256:rhzptoHXUp4e1R77JwxauWNsTjMLG/AbSjBNskxXxcw");
+});
+
 test("parseVersion", () => {
-  assert.strictEqual(M.parseVersion("Midnight Royale 1.0.3"), "1.0.3");
-  assert.strictEqual(M.parseVersion("Midnight Royale 1.0.3\n"), "1.0.3");
+  assert.strictEqual(M.parseVersion("Midnight Royale 2.2.0"), "2.2.0");
+  assert.strictEqual(M.parseVersion("Midnight Royale 2.2.0\n"), "2.2.0");
   assert.strictEqual(M.parseVersion("nonsense"), null);
 });
 
 test("compareVersions", () => {
-  assert.strictEqual(M.compareVersions("1.0.3", "1.0.4"), -1);
-  assert.strictEqual(M.compareVersions("1.0.4", "1.0.3"), 1);
-  assert.strictEqual(M.compareVersions("1.0.3", "1.0.3"), 0);
-  assert.strictEqual(M.compareVersions("1.0.4-rc.1", "1.0.4"), -1);
+  assert.strictEqual(M.compareVersions("2.1.1", "2.2.0"), -1);
+  assert.strictEqual(M.compareVersions("2.2.0", "2.1.1"), 1);
+  assert.strictEqual(M.compareVersions("2.2.0", "2.2.0"), 0);
+  assert.strictEqual(M.compareVersions("2.2.0-rc.1", "2.2.0"), -1);
+});
+
+test("normalizeLinuxArch and getBootstrapArtifact", () => {
+  assert.strictEqual(M.normalizeLinuxArch("x86_64\n"), "amd64");
+  assert.strictEqual(M.normalizeLinuxArch("amd64"), "amd64");
+  assert.strictEqual(M.normalizeLinuxArch("aarch64"), "arm64");
+  assert.strictEqual(M.normalizeLinuxArch("arm64"), "arm64");
+  assert.strictEqual(M.normalizeLinuxArch("armv7l"), null);
+  assert.strictEqual(M.normalizeLinuxArch(""), null);
+
+  const amd64 = M.getBootstrapArtifact("x86_64");
+  assert.ok(amd64 !== null);
+  assert.strictEqual(amd64.url, "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-amd64.zip");
+  assert.strictEqual(amd64.sha256, "90358c52c946dc01448d4ae1b1700ea6e21f63306586f96923e8ea5f9fe666b7");
+
+  const arm64 = M.getBootstrapArtifact("aarch64");
+  assert.ok(arm64 !== null);
+  assert.strictEqual(arm64.url, "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-arm64.zip");
+  assert.strictEqual(arm64.sha256, "4e60cfb534c9a9f0865602a876f2df37401b3a63947b099c744f610c4f99e6ef");
+
+  assert.strictEqual(M.getBootstrapArtifact("riscv64"), null);
+});
+
+test("canInstallPinnedUpdate", () => {
+  assert.strictEqual(M.canInstallPinnedUpdate("1.0.9"), true);
+  assert.strictEqual(M.canInstallPinnedUpdate("2.1.1"), true);
+  assert.strictEqual(M.canInstallPinnedUpdate("2.2.0-rc.1"), true);
+  assert.strictEqual(M.canInstallPinnedUpdate("2.2.0"), false);
+  assert.strictEqual(M.canInstallPinnedUpdate("2.3.0"), false);
+  assert.strictEqual(M.canInstallPinnedUpdate("not-semver"), false);
 });
 
 test("parseSha256Sum", () => {
-  assert.strictEqual(M.parseSha256Sum("a".repeat(64) + "  /tmp/x.tar.gz"), "a".repeat(64));
+  assert.strictEqual(M.parseSha256Sum("a".repeat(64) + "  /tmp/x.zip"), "a".repeat(64));
   assert.strictEqual(M.parseSha256Sum("A".repeat(64) + "  x"), "a".repeat(64));
   assert.strictEqual(M.parseSha256Sum("nonsense"), null);
 });
@@ -94,13 +185,14 @@ test("parseSha256Sum", () => {
 test("pinned bootstrap URL cannot be replaced by stable.json", () => {
   assert.strictEqual(
     M.BOOTSTRAP_URL,
-    "https://commerce.0xnorin.app/releases/1.0.9/MidnightRoyale-0xNorin-1.0.9-linux-amd64.tar.gz"
+    "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-amd64.zip"
   );
   // parseStableJson must surface a version only — no url/sha keys at all.
   const meta = M.parseStableJson(STABLE_VALID);
   assert.ok(meta !== null);
-  assert.strictEqual(meta.version, "1.0.9");
+  assert.strictEqual(meta.version, "2.2.0");
   assert.ok(!("linuxAmd64" in meta));
+  assert.ok(!("linuxArm64" in meta));
   assert.ok(!("download_url" in meta));
   assert.ok(!("sha256" in meta));
 });
@@ -108,21 +200,22 @@ test("pinned bootstrap URL cannot be replaced by stable.json", () => {
 test("pinned SHA-256 cannot be replaced by stable.json", () => {
   assert.strictEqual(
     M.BOOTSTRAP_SHA256,
-    "f4caba3728dea40d24f6776d22e002a10d35016014c72c079dd0a715aa2f6f74"
+    "90358c52c946dc01448d4ae1b1700ea6e21f63306586f96923e8ea5f9fe666b7"
   );
-  assert.strictEqual(M.BOOTSTRAP_VERSION, "1.0.9");
+  assert.strictEqual(M.BOOTSTRAP_VERSION, "2.2.0");
   assert.strictEqual(M.BOOTSTRAP_EXECUTABLE, "midnight-royale");
 });
 
 // Finding 1: non-approved download hosts are rejected.
 test("non-approved download hosts are rejected", () => {
-  assert.strictEqual(M.isAllowedHost(M.BOOTSTRAP_URL), true);
-  assert.strictEqual(M.isAllowedHost("https://commerce.0xnorin.app/other"), true);
-  assert.strictEqual(M.isAllowedHost("https://evil.example.com/pwn.tar.gz"), false);
-  assert.strictEqual(M.isAllowedHost("http://commerce.0xnorin.app/x"), false);
-  assert.strictEqual(M.isAllowedHost("https://commerce.0xnorin.app.evil.com/x"), false);
-  assert.strictEqual(M.isAllowedHost("https://user@commerce.0xnorin.app/x"), false);
-  assert.strictEqual(M.isAllowedHost("ftp://commerce.0xnorin.app/x"), false);
+  assert.strictEqual(M.isAllowedHost(M.BOOTSTRAP_ARTIFACTS.amd64.url), true);
+  assert.strictEqual(M.isAllowedHost(M.BOOTSTRAP_ARTIFACTS.arm64.url), true);
+  assert.strictEqual(M.isAllowedHost("https://0xnorin.app/other"), true);
+  assert.strictEqual(M.isAllowedHost("https://evil.example.com/pwn.zip"), false);
+  assert.strictEqual(M.isAllowedHost("http://0xnorin.app/x"), false);
+  assert.strictEqual(M.isAllowedHost("https://0xnorin.app.evil.com/x"), false);
+  assert.strictEqual(M.isAllowedHost("https://user@0xnorin.app/x"), false);
+  assert.strictEqual(M.isAllowedHost("ftp://0xnorin.app/x"), false);
   assert.strictEqual(M.isAllowedHost("not a url"), false);
 });
 
@@ -140,7 +233,7 @@ test("malformed stable.json", () => {
     null
   );
   assert.strictEqual(
-    M.parseStableJson(JSON.stringify({ app_id: "other-app", channel: "stable", status: "published", version: "1.0.9" })),
+    M.parseStableJson(JSON.stringify({ app_id: "other-app", channel: "stable", status: "published", version: "2.2.0" })),
     null
   );
 });
@@ -148,96 +241,127 @@ test("malformed stable.json", () => {
 // Finding 3: oversized metadata fails closed (64 KiB cap).
 test("oversized metadata is rejected", () => {
   assert.strictEqual(M.METADATA_MAX_BYTES, 65536);
-  // Just under the cap: accepted. Over the cap: rejected.
-  const small = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: "1.0.9", pad: "" });
+  const small = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: "2.2.0", pad: "" });
   assert.ok(M.parseStableJson(small) !== null);
   const over = "x".repeat(M.METADATA_MAX_BYTES + 1);
   assert.strictEqual(M.parseStableJson(over), null);
-  const bigValid = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: "1.0.9", pad: "x".repeat(M.METADATA_MAX_BYTES) });
+  const bigValid = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: "2.2.0", pad: "x".repeat(M.METADATA_MAX_BYTES) });
   assert.strictEqual(M.parseStableJson(bigValid), null);
 });
 
-// Finding 2: archive entry validation.
-test("archive path traversal rejection", () => {
-  assert.strictEqual(M.validateTarList(TAR_TRAVERSAL).ok, false);
+// Finding 2: archive entry validation (bsdtar / GNU tar + zipinfo).
+test("tar archive path traversal rejection", () => {
+  assert.strictEqual(M.validateTarList(TAR_TRAVERSAL, "amd64").ok, false);
 });
 
-test("absolute archive path rejection", () => {
-  assert.strictEqual(M.validateTarList(TAR_ABSOLUTE).ok, false);
+test("tar absolute archive path rejection", () => {
+  assert.strictEqual(M.validateTarList(TAR_ABSOLUTE, "amd64").ok, false);
 });
 
-test("symlink rejection", () => {
-  assert.strictEqual(M.validateTarList(TAR_SYMLINK).ok, false);
+test("tar symlink rejection", () => {
+  assert.strictEqual(M.validateTarList(TAR_SYMLINK, "amd64").ok, false);
 });
 
-test("hardlink rejection", () => {
-  assert.strictEqual(M.validateTarList(TAR_HARDLINK).ok, false);
+test("tar hardlink rejection", () => {
+  assert.strictEqual(M.validateTarList(TAR_HARDLINK, "amd64").ok, false);
 });
 
-test("unexpected (special) archive member rejection", () => {
-  assert.strictEqual(M.validateTarList(TAR_FIFO).ok, false);
+test("tar unexpected (special) archive member rejection", () => {
+  assert.strictEqual(M.validateTarList(TAR_FIFO, "amd64").ok, false);
 });
 
-test("unexpected (out-of-layout) archive member rejection", () => {
-  assert.strictEqual(M.validateTarList(TAR_UNEXPECTED).ok, false);
+test("tar unexpected (out-of-layout) archive member rejection", () => {
+  assert.strictEqual(M.validateTarList(TAR_UNEXPECTED, "amd64").ok, false);
+  assert.strictEqual(M.validateTarList(TAR_UNEXPECTED_DIR, "amd64").ok, false);
 });
 
-test("valid expected archive acceptance", () => {
-  const v = M.validateTarList(TAR_VALID);
-  assert.strictEqual(v.ok, true, v.reason);
+test("tar valid expected archive acceptance (bsdtar amd64 + GNU tar arm64)", () => {
+  const v1 = M.validateTarList(TAR_VALID_BSDTAR_AMD64, "amd64");
+  assert.strictEqual(v1.ok, true, v1.reason);
+  const v2 = M.validateTarList(TAR_VALID_GNU_ARM64, "arm64");
+  assert.strictEqual(v2.ok, true, v2.reason);
+  // Cross-architecture layout mismatch must fail closed.
+  assert.strictEqual(M.validateTarList(TAR_VALID_BSDTAR_AMD64, "arm64").ok, false);
 });
 
-test("missing executable rejection", () => {
-  const noExe = "-rwxr-xr-x 0/0 681 1970-01-01 01:00 README.md\n";
-  assert.strictEqual(M.validateTarList(noExe).ok, false);
+test("tar missing executable rejection", () => {
+  const noExe = "-rwxr-xr-x 0/0 1911 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/README.md\n";
+  assert.strictEqual(M.validateTarList(noExe, "amd64").ok, false);
+});
+
+test("zipinfo valid expected archive acceptance (amd64 + arm64)", () => {
+  const v1 = M.validateZipInfoList(ZIPINFO_VALID_AMD64, "amd64");
+  assert.strictEqual(v1.ok, true, v1.reason);
+  const v2 = M.validateZipInfoList(ZIPINFO_VALID_ARM64, "arm64");
+  assert.strictEqual(v2.ok, true, v2.reason);
+  assert.strictEqual(M.validateZipInfoList(ZIPINFO_VALID_AMD64, "arm64").ok, false);
+});
+
+test("zipinfo rejects symlink, traversal, backslash, and garbage", () => {
+  assert.strictEqual(M.validateZipInfoList(ZIPINFO_SYMLINK, "amd64").ok, false);
+  assert.strictEqual(M.validateZipInfoList(ZIPINFO_TRAVERSAL, "amd64").ok, false);
+  assert.strictEqual(M.validateZipInfoList(ZIPINFO_BACKSLASH, "amd64").ok, false);
+  assert.strictEqual(M.validateZipInfoList("unexpected garbage line", "amd64").ok, false);
 });
 
 // Finding 4: checksum mismatch aborts.
 test("checksum mismatch abort", () => {
-  assert.strictEqual(M.verifyChecksum(M.BOOTSTRAP_SHA256 + "  archive", M.BOOTSTRAP_SHA256), true);
-  assert.strictEqual(M.verifyChecksum("b".repeat(64) + "  archive", M.BOOTSTRAP_SHA256), false);
+  assert.strictEqual(M.verifyChecksum(M.BOOTSTRAP_SHA256 + "  archive.zip", M.BOOTSTRAP_SHA256), true);
+  assert.strictEqual(M.verifyChecksum("b".repeat(64) + "  archive.zip", M.BOOTSTRAP_SHA256), false);
   assert.strictEqual(M.verifyChecksum("nonsense", M.BOOTSTRAP_SHA256), false);
-  assert.strictEqual(M.verifyChecksum(M.BOOTSTRAP_SHA256 + "  archive", "not-a-digest"), false);
+  assert.strictEqual(M.verifyChecksum(M.BOOTSTRAP_SHA256 + "  archive.zip", "not-a-digest"), false);
 });
 
 // Finding 5: update-check six-hour throttle.
 test("update-check six-hour throttle", () => {
   const WINDOW = 6 * 60 * 60 * 1000;
-  const now = 1_800_000_000_000; // arbitrary fixed epoch
-  assert.strictEqual(M.isUpdateCheckDue(false, now - WINDOW / 2, now), false); // fresh
-  assert.strictEqual(M.isUpdateCheckDue(false, now - WINDOW, now), true); // exactly stale
-  assert.strictEqual(M.isUpdateCheckDue(false, now - WINDOW - 1, now), true); // stale
-  assert.strictEqual(M.isUpdateCheckDue(false, 0, now), true); // never checked
+  const now = 1_800_000_000_000;
+  assert.strictEqual(M.isUpdateCheckDue(false, now - WINDOW / 2, now), false);
+  assert.strictEqual(M.isUpdateCheckDue(false, now - WINDOW, now), true);
+  assert.strictEqual(M.isUpdateCheckDue(false, now - WINDOW - 1, now), true);
+  assert.strictEqual(M.isUpdateCheckDue(false, 0, now), true);
 });
 
 test("explicit manual refresh bypasses throttle", () => {
   const now = 1_800_000_000_000;
-  assert.strictEqual(M.isUpdateCheckDue(true, now - 1000, now), true); // forced + fresh
+  assert.strictEqual(M.isUpdateCheckDue(true, now - 1000, now), true);
   assert.strictEqual(M.isUpdateCheckDue(true, 0, now), true);
+});
+
+// ---- Display strings ----
+
+test("statusTitle and statusSubtitle reflect SSH vs local states", () => {
+  assert.strictEqual(M.statusTitle(M.STATUS_NOT_INSTALLED, "", false), "Not installed locally");
+  assert.strictEqual(M.statusSubtitle(M.STATUS_NOT_INSTALLED, M.UPDATE_UNAVAILABLE, ""), "Play now over SSH or install for offline play");
+  assert.strictEqual(M.statusTitle(M.STATUS_INSTALLING, "", false), "Installing Midnight Royale\u2026");
+  assert.strictEqual(M.statusTitle(M.STATUS_INSTALLING, "", true), "Updating Midnight Royale\u2026");
+  assert.strictEqual(M.statusTitle(M.STATUS_INSTALLED, "2.2.0", false), "Installed locally \u00b7 v2.2.0");
+  assert.strictEqual(M.statusSubtitle(M.STATUS_INSTALLED, M.UPDATE_AVAILABLE, "2.3.0"), "Update available \u00b7 v2.3.0");
+  assert.strictEqual(M.statusSubtitle(M.STATUS_INSTALLED, M.UPDATE_CURRENT, "2.2.0"), "Up to date");
 });
 
 // ---- Full SemVer 2.0.0 validation (finding: markup-like version suffixes) ----
 
 test("valid full SemVer: normal releases", () => {
-  for (const v of ["1.0.9", "1.0.10", "0.0.0", "10.20.30"]) {
+  for (const v of ["1.0.9", "2.2.0", "0.0.0", "10.20.30"]) {
     assert.strictEqual(M.validSemver(v), true, v);
   }
 });
 
 test("valid full SemVer: prerelease", () => {
-  for (const v of ["2.1.0-rc.1", "2.1.0-alpha", "2.1.0-alpha.1", "1.0.0-x.7.z.92", "1.0.0-0.3.7"]) {
+  for (const v of ["2.2.0-rc.1", "2.2.0-alpha", "2.2.0-alpha.1", "1.0.0-x.7.z.92", "1.0.0-0.3.7"]) {
     assert.strictEqual(M.validSemver(v), true, v);
   }
 });
 
 test("valid full SemVer: build metadata", () => {
-  for (const v of ["2.1.0+build.42", "1.0.0+20130313144700", "1.0.0+exp.sha.5114f85"]) {
+  for (const v of ["2.2.0+build.42", "1.0.0+20130313144700", "1.0.0+exp.sha.5114f85"]) {
     assert.strictEqual(M.validSemver(v), true, v);
   }
 });
 
 test("valid full SemVer: prerelease + build metadata", () => {
-  assert.strictEqual(M.validSemver("2.1.0-rc.1+build.42"), true);
+  assert.strictEqual(M.validSemver("2.2.0-rc.1+build.42"), true);
   assert.strictEqual(M.validSemver("1.0.0-alpha+001"), true);
 });
 
@@ -260,31 +384,31 @@ test("invalid full SemVer: empty prerelease/build identifiers", () => {
 });
 
 test("invalid full SemVer: whitespace / newlines", () => {
-  for (const v of ["1.0.9 ", " 1.0.9", "1.0.9\n", "1.0.9\r\n", "1.0.9\t", "1.0.9 extra"]) {
+  for (const v of ["2.2.0 ", " 2.2.0", "2.2.0\n", "2.2.0\r\n", "2.2.0\t", "2.2.0 extra"]) {
     assert.strictEqual(M.validSemver(v), false, JSON.stringify(v));
   }
 });
 
 test("invalid full SemVer: HTML/XML/markup and quotes", () => {
-  for (const v of ["1.0.0<script>", "1.0.0-<b>x</b>", "1.0.0+<img>", '1.0.0"><b>x</b>', "1.0.10-<b>owned</b>", "1.0.0-rc.1+<img src=x>"]) {
+  for (const v of ["1.0.0<script>", "1.0.0-<b>x</b>", "1.0.0+<img>", '1.0.0"><b>x</b>', "2.2.1-<b>owned</b>", "1.0.0-rc.1+<img src=x>"]) {
     assert.strictEqual(M.validSemver(v), false, JSON.stringify(v));
   }
 });
 
 test("parseStableJson rejects markup-like version payloads", () => {
-  const a = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: "1.0.10-<b>owned</b>" });
+  const a = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: "2.2.1-<b>owned</b>" });
   assert.strictEqual(M.parseStableJson(a), null);
-  const b = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: "1.0.10+<img>" });
+  const b = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: "2.2.1+<img>" });
   assert.strictEqual(M.parseStableJson(b), null);
-  const c = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: '1.0.10"><b>x</b>' });
+  const c = JSON.stringify({ app_id: "midnight-royale", channel: "stable", status: "published", version: '2.2.1"><b>x</b>' });
   assert.strictEqual(M.parseStableJson(c), null);
 });
 
 test("version comparison still works for valid prerelease/build", () => {
-  assert.strictEqual(M.compareVersions("1.0.9", "1.0.10"), -1);
-  assert.strictEqual(M.compareVersions("1.0.0-rc.1", "1.0.0"), -1);
-  assert.strictEqual(M.compareVersions("1.0.0+build", "1.0.0"), 0);
-  assert.strictEqual(M.compareVersions("2.1.0-rc.1+build.42", "2.1.0"), -1);
+  assert.strictEqual(M.compareVersions("2.1.1", "2.2.0"), -1);
+  assert.strictEqual(M.compareVersions("2.2.0-rc.1", "2.2.0"), -1);
+  assert.strictEqual(M.compareVersions("2.2.0+build", "2.2.0"), 0);
+  assert.strictEqual(M.compareVersions("2.2.0-rc.1+build.42", "2.2.0"), -1);
 });
 
 console.log("\nAll " + passed + " Model.js tests passed.");

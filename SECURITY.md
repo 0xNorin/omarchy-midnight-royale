@@ -7,66 +7,74 @@ deliberately small and side-effect-free.
 
 The plugin's installation trust boundary is pinned in the reviewed source:
 
-- The bootstrap artifact URL, version and SHA-256 digest are constants in
-  `Model.js`, independently confirmed against the production release material
-  when the pin was prepared. A first install downloads exactly that artifact
-  from exactly the official host and verifies exactly that digest.
-- The unsigned `stable.json` release record is **informational only**: it is
-  read to show whether a newer version exists and never supplies an artifact
-  URL or checksum, and never decides what is installed or trusted.
-- After installation, every application update is delegated to Midnight
-  Royale's own signed updater. This plugin never re-implements signature
-  verification or an updater.
+- The Linux `amd64` and `arm64` bootstrap artifact URLs, version (`2.2.0`),
+  exact archive layout, and SHA-256 digests are constants in `Model.js`,
+  independently confirmed against the production release material
+  (`https://0xnorin.app/downloads/2.2.0/SHA256SUMS` and the published
+  archives) when the pin was prepared. Local installation downloads only the
+  pinned artifact from `0xnorin.app` and verifies only the pinned digest.
+- The unsigned `stable.json` release record
+  (`https://0xnorin.app/downloads/stable.json`) is **informational only**: it
+  is read solely to display whether a newer version exists and never supplies
+  an artifact URL or checksum, and never decides what is installed or trusted.
+- Every dynamic text sink in `Panel.qml` renders with `Text.PlainText`, and
+  remote version strings must pass strict full SemVer 2.0.0 validation.
 
 ## Scope
 
 This plugin is an integration layer. It:
 
 - never contains the Midnight Royale binary, payment logic, customer data,
-  entitlement logic, or an independent updater;
+  or credentials;
 - never requests elevated privileges and never adds installation hooks;
-- never runs `curl | sh` and never pipes downloaded content into a shell — the
-  game is downloaded as a file, its SHA-256 is verified against the pinned
-  digest, its archive is validated entry-by-entry, and only the expected
-  regular `midnight-royale` file is extracted and installed;
-- never interpolates remote or user-controlled values into shell commands —
-  every network download and process launch uses a fixed argument array;
-- never stores credentials, tokens, or customer information;
-- never communicates with payment APIs and never exposes purchase or
-  entitlement details.
+- never invokes a shell (`sh -c`), never runs `curl | sh`, and never pipes
+  downloaded content into a shell — every detection, download, verification,
+  inspection, extraction, self-check, install and launch step uses a fixed
+  argument array;
+- never interpolates remote or user-controlled values into commands;
+- never disables OpenSSH host key verification when launching
+  `ssh play.0xnorin.app`;
+- never stores tokens, keys, or customer information.
 
 ## Install
 
-When the game is missing, the `Install Midnight Royale` action:
+When the user triggers `DOWNLOAD & INSTALL` (or `UPDATE TO v2.2.0` from an
+older local build), the plugin:
 
-1. creates a unique, private, mode-0700 temporary directory with `mktemp -d`,
-2. downloads the pinned official Linux artifact over HTTPS (no redirects),
-   restricted to the allowlisted host,
-3. verifies its SHA-256 against the digest pinned in `Model.js`,
-4. inspects every archive entry and rejects symlinks, hardlinks, devices,
-   FIFOs, absolute paths, path traversal, and any entry outside the allowed
-   release layout,
-5. extracts only the expected `midnight-royale` regular file, and
-6. installs it to `~/.local/bin/midnight-royale`.
+1. detects the Linux CPU architecture (`x86_64`/`amd64` or `aarch64`/`arm64`)
+   via `uname -m` and selects the corresponding source-pinned artifact,
+2. creates a unique, private, mode-0700 temporary directory with `mktemp -d`,
+3. downloads the pinned official Linux `.zip` over HTTPS (`--proto =https`, no
+   redirects, 20 MB cap), restricted to `0xnorin.app`,
+4. verifies its SHA-256 against the digest pinned in `Model.js`,
+5. inspects every archive entry (`bsdtar -tvf` or `unzip -Z`) and rejects
+   symlinks, hardlinks, devices, FIFOs, absolute paths, path traversal,
+   backslashes, and any entry outside the exact pinned release layout,
+6. extracts only the expected `midnight-royale` regular file and independently
+   verifies via `find -type f` that it is a plain file (never a symlink),
+7. stages and self-checks `midnight-royale --version` against the pinned
+   version (`2.2.0`), and
+8. installs it to `~/.local/bin/midnight-royale` (`install -D -m 755`),
+   leaving local saves untouched.
 
 The temporary directory is removed on both success and failure. The checksum
 is a cryptographic digest of a pinned artifact; a mismatch aborts the install
-completely. Remote metadata cannot replace the digest.
+completely. Remote metadata cannot replace the URL or digest.
 
 ## Network
 
-Network access is limited to `commerce.0xnorin.app` over HTTPS:
+Network access is strictly limited to:
 
-- The bootstrap download targets only the pinned official URL.
-- The update metadata check fetches the fixed official `stable.json` URL with
-  a strict timeout and a 64 KiB response-size cap; oversized, malformed,
-  unavailable or unexpected responses fail closed into the "update
-  unavailable" state and never prevent the installed game from launching.
-
-The update check is throttled: network metadata is fetched only when the
-previous automatic check is at least six hours old, or when the user chooses
-Retry. Local installation/version detection still runs every time the panel
-opens.
+- **`0xnorin.app` (HTTPS)** — for the pinned artifact download (only when the
+  user explicitly clicks `DOWNLOAD & INSTALL` or `UPDATE`) and for the
+  display-only `stable.json` update check (strict 5 s timeout, 64 KiB
+  response-size cap, throttled to once per six hours unless the user chooses
+  `RETRY`; malformed or oversized responses fail closed).
+- **`play.0xnorin.app` (SSH, port 22)** — only when the user explicitly clicks
+  `PLAY OVER SSH`, which launches the system `ssh` client in the user's
+  terminal with normal OpenSSH host key verification. The official ED25519
+  host key fingerprint is
+  `SHA256:rhzptoHXUp4e1R77JwxauWNsTjMLG/AbSjBNskxXxcw`.
 
 ## Reporting a vulnerability
 
