@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
@@ -42,7 +43,7 @@ Panel {
   property string _archiveTool: ""
   property var _installArtifact: null
 
-  readonly property color contentForeground: bar ? bar.foreground : Color.foreground
+  readonly property color contentForeground: bar ? bar.foreground : Commons.Color.foreground
   readonly property string contentFontFamily: bar ? bar.fontFamily : Style.font.family
 
   readonly property string titleText: Model.statusTitle(statusKey, installedVersion, isUpdating)
@@ -599,7 +600,7 @@ Panel {
           visible: root.installError !== "" && !root.installing
           text: root.installError
           textFormat: Text.PlainText
-          color: Color.urgent
+          color: Commons.Color.urgent
           font.family: root.contentFontFamily
           font.pixelSize: Style.font.bodySmall
           wrapMode: Text.WordWrap
@@ -610,7 +611,7 @@ Panel {
           leftAlign: true
           bordered: true
           foreground: root.contentForeground
-          accent: Color.accent
+          accent: Commons.Color.accent
           fontFamily: root.contentFontFamily
         }
 

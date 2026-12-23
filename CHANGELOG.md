@@ -4,6 +4,17 @@ All notable changes to this plugin are documented here. The plugin follows
 [Semantic Versioning](https://semver.org/). This version number tracks the
 **plugin**, not the game.
 
+## [0.2.2] - 2026-12-23
+
+### Fixed
+
+- Qualified all `Color.*` palette references in `Panel.qml` via
+  `import qs.Commons as Commons` (`Commons.Color.foreground`,
+  `Commons.Color.urgent`, `Commons.Color.accent`) for Qt 6.12 / Omarchy 4.5 &
+  4.6+ compatibility.
+- Added explicit vertical bar sizing (`root.vertical` / `root.barSize`) in
+  `BarWidget.qml` so the widget renders cleanly on left/right vertical bars.
+
 ## [0.2.1] - 2026-12-23
 
 ### Changed
