@@ -4,6 +4,15 @@ All notable changes to this plugin are documented here. The plugin follows
 [Semantic Versioning](https://semver.org/). This version number tracks the
 **plugin**, not the game.
 
+## [0.2.1] - 2026-12-23
+
+### Changed
+
+- Updated the source-pinned Midnight Royale bootstrap release from `2.2.0` to
+  `2.3.1` (`linux-amd64` and `linux-arm64`), independently confirmed against
+  `https://0xnorin.app/downloads/2.3.1/SHA256SUMS` and the live published zip
+  archives.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added

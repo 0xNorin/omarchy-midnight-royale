@@ -7,10 +7,10 @@ deliberately small and side-effect-free.
 
 The plugin's installation trust boundary is pinned in the reviewed source:
 
-- The Linux `amd64` and `arm64` bootstrap artifact URLs, version (`2.2.0`),
+- The Linux `amd64` and `arm64` bootstrap artifact URLs, version (`2.3.1`),
   exact archive layout, and SHA-256 digests are constants in `Model.js`,
   independently confirmed against the production release material
-  (`https://0xnorin.app/downloads/2.2.0/SHA256SUMS` and the published
+  (`https://0xnorin.app/downloads/2.3.1/SHA256SUMS` and the published
   archives) when the pin was prepared. Local installation downloads only the
   pinned artifact from `0xnorin.app` and verifies only the pinned digest.
 - The unsigned `stable.json` release record
@@ -38,7 +38,7 @@ This plugin is an integration layer. It:
 
 ## Install
 
-When the user triggers `DOWNLOAD & INSTALL` (or `UPDATE TO v2.2.0` from an
+When the user triggers `DOWNLOAD & INSTALL` (or `UPDATE TO v2.3.1` from an
 older local build), the plugin:
 
 1. detects the Linux CPU architecture (`x86_64`/`amd64` or `aarch64`/`arm64`)
@@ -53,7 +53,7 @@ older local build), the plugin:
 6. extracts only the expected `midnight-royale` regular file and independently
    verifies via `find -type f` that it is a plain file (never a symlink),
 7. stages and self-checks `midnight-royale --version` against the pinned
-   version (`2.2.0`), and
+   version (`2.3.1`), and
 8. installs it to `~/.local/bin/midnight-royale` (`install -D -m 755`),
    leaving local saves untouched.
 

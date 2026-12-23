@@ -20,10 +20,10 @@ var SSH_HOST_FINGERPRINT = "SHA256:rhzptoHXUp4e1R77JwxauWNsTjMLG/AbSjBNskxXxcw"
 // Local installation does not trust any remote, unsigned metadata. The
 // artifact URLs, version, archive layouts and SHA-256 digests below are pinned
 // in this reviewed source and were independently confirmed against the
-// production release material (https://0xnorin.app/downloads/2.2.0/SHA256SUMS
+// production release material (https://0xnorin.app/downloads/2.3.1/SHA256SUMS
 // and the published Linux zip archives) when this release was prepared.
 // Nothing fetched from the network can change these values.
-var BOOTSTRAP_VERSION = "2.2.0"
+var BOOTSTRAP_VERSION = "2.3.1"
 var BOOTSTRAP_EXECUTABLE = "midnight-royale"
 
 // The only host a bootstrap download may target. The pinned URLs below are
@@ -34,30 +34,30 @@ var ALLOWED_DOWNLOAD_HOST = "0xnorin.app"
 var BOOTSTRAP_ARTIFACTS = {
   amd64: {
     arch: "amd64",
-    url: "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-amd64.zip",
-    sha256: "90358c52c946dc01448d4ae1b1700ea6e21f63306586f96923e8ea5f9fe666b7",
-    dir: "midnight-royale-2.2.0-linux-amd64",
-    allowedDir: "midnight-royale-2.2.0-linux-amd64/",
-    executableMember: "midnight-royale-2.2.0-linux-amd64/midnight-royale",
+    url: "https://0xnorin.app/downloads/2.3.1/midnight-royale-2.3.1-linux-amd64.zip",
+    sha256: "75ab9cc929ed851d8b7a9299c54497b9fbb01f6dc39cc388a3c0bfec177e794e",
+    dir: "midnight-royale-2.3.1-linux-amd64",
+    allowedDir: "midnight-royale-2.3.1-linux-amd64/",
+    executableMember: "midnight-royale-2.3.1-linux-amd64/midnight-royale",
     allowedFiles: [
-      "midnight-royale-2.2.0-linux-amd64/midnight-royale",
-      "midnight-royale-2.2.0-linux-amd64/LICENSE",
-      "midnight-royale-2.2.0-linux-amd64/README.md",
-      "midnight-royale-2.2.0-linux-amd64/THIRD-PARTY-NOTICES.txt"
+      "midnight-royale-2.3.1-linux-amd64/midnight-royale",
+      "midnight-royale-2.3.1-linux-amd64/LICENSE",
+      "midnight-royale-2.3.1-linux-amd64/README.md",
+      "midnight-royale-2.3.1-linux-amd64/THIRD-PARTY-NOTICES.txt"
     ]
   },
   arm64: {
     arch: "arm64",
-    url: "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-arm64.zip",
-    sha256: "4e60cfb534c9a9f0865602a876f2df37401b3a63947b099c744f610c4f99e6ef",
-    dir: "midnight-royale-2.2.0-linux-arm64",
-    allowedDir: "midnight-royale-2.2.0-linux-arm64/",
-    executableMember: "midnight-royale-2.2.0-linux-arm64/midnight-royale",
+    url: "https://0xnorin.app/downloads/2.3.1/midnight-royale-2.3.1-linux-arm64.zip",
+    sha256: "a624a1b1b9310b07c6fe7c6a04ff5f2854a3493764f90fd1f211e2e978e21b5c",
+    dir: "midnight-royale-2.3.1-linux-arm64",
+    allowedDir: "midnight-royale-2.3.1-linux-arm64/",
+    executableMember: "midnight-royale-2.3.1-linux-arm64/midnight-royale",
     allowedFiles: [
-      "midnight-royale-2.2.0-linux-arm64/midnight-royale",
-      "midnight-royale-2.2.0-linux-arm64/LICENSE",
-      "midnight-royale-2.2.0-linux-arm64/README.md",
-      "midnight-royale-2.2.0-linux-arm64/THIRD-PARTY-NOTICES.txt"
+      "midnight-royale-2.3.1-linux-arm64/midnight-royale",
+      "midnight-royale-2.3.1-linux-arm64/LICENSE",
+      "midnight-royale-2.3.1-linux-arm64/README.md",
+      "midnight-royale-2.3.1-linux-arm64/THIRD-PARTY-NOTICES.txt"
     ]
   }
 }
@@ -95,7 +95,7 @@ var UPDATE_CURRENT = "current"
 var UPDATE_AVAILABLE = "update"
 var UPDATE_UNAVAILABLE = "unavailable"
 
-// "Midnight Royale 2.2.0" -> "2.2.0"; null when the shape doesn't match.
+// "Midnight Royale 2.3.1" -> "2.3.1"; null when the shape doesn't match.
 // Parses defensively: a malformed or unexpected output is "not parsed",
 // never a crash and never a false version.
 function parseVersion(output) {

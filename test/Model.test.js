@@ -9,75 +9,75 @@ const M = require("../Model.js");
 // ---- Fixtures: `bsdtar -tvf` & GNU `tar -tvf` listings ----
 
 const TAR_VALID_BSDTAR_AMD64 = [
-  "drwxr-xr-x  0 0      0           0 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/",
-  "-rw-r--r--  0 0      0        1474 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/LICENSE",
-  "-rwxr-xr-x  0 0      0    12181767 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale",
-  "-rw-r--r--  0 0      0       64769 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/THIRD-PARTY-NOTICES.txt",
-  "-rwxr-xr-x  0 0      0        1911 Dec 22 20:31 midnight-royale-2.2.0-linux-amd64/README.md",
+  "drwxr-xr-x  0 0      0           0 Dec 23 15:49 midnight-royale-2.3.1-linux-amd64/",
+  "-rw-r--r--  0 0      0        1474 Dec 23 15:49 midnight-royale-2.3.1-linux-amd64/LICENSE",
+  "-rwxr-xr-x  0 0      0    15528199 Dec 23 15:49 midnight-royale-2.3.1-linux-amd64/midnight-royale",
+  "-rw-r--r--  0 0      0      295695 Dec 23 15:49 midnight-royale-2.3.1-linux-amd64/THIRD-PARTY-NOTICES.txt",
+  "-rwxr-xr-x  0 0      0        2129 Dec 23 15:49 midnight-royale-2.3.1-linux-amd64/README.md",
 ].join("\n");
 
 const TAR_VALID_GNU_ARM64 = [
-  "drwxr-xr-x 0/0               0 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/",
-  "-rw-r--r-- 0/0            1474 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/LICENSE",
-  "-rwxr-xr-x 0/0        11862279 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/midnight-royale",
-  "-rw-r--r-- 0/0           64769 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/THIRD-PARTY-NOTICES.txt",
-  "-rwxr-xr-x 0/0            1911 2026-12-22 20:31 midnight-royale-2.2.0-linux-arm64/README.md",
+  "drwxr-xr-x 0/0               0 2026-12-23 15:49 midnight-royale-2.3.1-linux-arm64/",
+  "-rw-r--r-- 0/0            1474 2026-12-23 15:49 midnight-royale-2.3.1-linux-arm64/LICENSE",
+  "-rwxr-xr-x 0/0        14811399 2026-12-23 15:49 midnight-royale-2.3.1-linux-arm64/midnight-royale",
+  "-rw-r--r-- 0/0          295695 2026-12-23 15:49 midnight-royale-2.3.1-linux-arm64/THIRD-PARTY-NOTICES.txt",
+  "-rwxr-xr-x 0/0            2129 2026-12-23 15:49 midnight-royale-2.3.1-linux-arm64/README.md",
 ].join("\n");
 
 const TAR_TRAVERSAL =
-  "-rw-r--r-- 0/0               0 2026-12-22 20:31 ../../etc/passwd\n";
+  "-rw-r--r-- 0/0               0 2026-12-23 15:49 ../../etc/passwd\n";
 
 const TAR_ABSOLUTE =
-  "-rw-r--r-- 0/0               0 2026-12-22 20:31 /tmp/evil\n";
+  "-rw-r--r-- 0/0               0 2026-12-23 15:49 /tmp/evil\n";
 
 const TAR_SYMLINK =
-  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n" +
-  "lrwxrwxrwx 0/0               0 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/README.md -> /etc/passwd\n";
+  "-rwxr-xr-x 0/0        15528199 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/midnight-royale\n" +
+  "lrwxrwxrwx 0/0               0 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/README.md -> /etc/passwd\n";
 
 const TAR_HARDLINK =
-  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n" +
-  "hrw-r--r-- 0/0               0 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/README.md link to other\n";
+  "-rwxr-xr-x 0/0        15528199 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/midnight-royale\n" +
+  "hrw-r--r-- 0/0               0 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/README.md link to other\n";
 
 const TAR_FIFO =
-  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n" +
-  "prw-r--r-- 0/0               0 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/fifo\n";
+  "-rwxr-xr-x 0/0        15528199 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/midnight-royale\n" +
+  "prw-r--r-- 0/0               0 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/fifo\n";
 
 const TAR_UNEXPECTED =
-  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n" +
-  "-rwxr-xr-x 0/0            1000 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/evil.sh\n";
+  "-rwxr-xr-x 0/0        15528199 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/midnight-royale\n" +
+  "-rwxr-xr-x 0/0            1000 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/evil.sh\n";
 
 const TAR_UNEXPECTED_DIR =
-  "drwxr-xr-x 0/0               0 2026-12-22 20:31 evil-dir/\n" +
-  "-rwxr-xr-x 0/0        12181767 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale\n";
+  "drwxr-xr-x 0/0               0 2026-12-23 15:49 evil-dir/\n" +
+  "-rwxr-xr-x 0/0        15528199 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/midnight-royale\n";
 
 // ---- Fixtures: `unzip -Z` (zipinfo) listings ----
 
 const ZIPINFO_VALID_AMD64 = [
   "Archive:  /tmp/tmp.test/archive.zip",
-  "Zip file size: 8337125 bytes, number of entries: 5",
-  "drwxr-xr-x  3.0 unx        0 bx stor 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/",
-  "-rw-r--r--  3.0 unx     1474 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/LICENSE",
-  "-rwxr-xr-x  3.0 unx 12181767 bx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/midnight-royale",
-  "-rw-r--r--  3.0 unx    64769 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/THIRD-PARTY-NOTICES.txt",
-  "-rwxr-xr-x  3.0 unx     1911 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-amd64/README.md",
-  "5 files, 12249921 bytes uncompressed, 8336015 bytes compressed:  32.0%",
+  "Zip file size: 9759929 bytes, number of entries: 5",
+  "drwxrwxrwx  3.0 unx        0 bx stor 26-Dec-23 15:49 midnight-royale-2.3.1-linux-amd64/",
+  "-rw-r--r--  3.0 unx     1474 tx defN 26-Dec-23 15:49 midnight-royale-2.3.1-linux-amd64/LICENSE",
+  "-rwxrwxrwx  3.0 unx 15528199 bx defN 26-Dec-23 15:49 midnight-royale-2.3.1-linux-amd64/midnight-royale",
+  "-rw-r--r--  3.0 unx   295695 tx defN 26-Dec-23 15:49 midnight-royale-2.3.1-linux-amd64/THIRD-PARTY-NOTICES.txt",
+  "-rwxr-xr-x  3.0 unx     2129 tx defN 26-Dec-23 15:49 midnight-royale-2.3.1-linux-amd64/README.md",
+  "5 files, 15827497 bytes uncompressed, 9758819 bytes compressed:  38.3%",
 ].join("\n");
 
 const ZIPINFO_VALID_ARM64 = [
   "Archive:  /tmp/tmp.test/archive.zip",
-  "Zip file size: 8089671 bytes, number of entries: 5",
-  "drwxr-xr-x  3.0 unx        0 bx stor 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/",
-  "-rw-r--r--  3.0 unx     1474 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/LICENSE",
-  "-rwxr-xr-x  3.0 unx 11862279 bx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/midnight-royale",
-  "-rw-r--r--  3.0 unx    64769 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/THIRD-PARTY-NOTICES.txt",
-  "-rwxr-xr-x  3.0 unx     1911 tx defN 26-Dec-22 20:31 midnight-royale-2.2.0-linux-arm64/README.md",
-  "5 files, 11930433 bytes uncompressed, 8088561 bytes compressed:  32.2%",
+  "Zip file size: 9366253 bytes, number of entries: 5",
+  "drwxrwxrwx  3.0 unx        0 bx stor 26-Dec-23 15:49 midnight-royale-2.3.1-linux-arm64/",
+  "-rw-r--r--  3.0 unx     1474 tx defN 26-Dec-23 15:49 midnight-royale-2.3.1-linux-arm64/LICENSE",
+  "-rwxrwxrwx  3.0 unx 14811399 bx defN 26-Dec-23 15:49 midnight-royale-2.3.1-linux-arm64/midnight-royale",
+  "-rw-r--r--  3.0 unx   295695 tx defN 26-Dec-23 15:49 midnight-royale-2.3.1-linux-arm64/THIRD-PARTY-NOTICES.txt",
+  "-rwxr-xr-x  3.0 unx     2129 tx defN 26-Dec-23 15:49 midnight-royale-2.3.1-linux-arm64/README.md",
+  "5 files, 15110697 bytes uncompressed, 9365143 bytes compressed:  38.0%",
 ].join("\n");
 
 const ZIPINFO_SYMLINK = [
   "Archive:  /tmp/tmp.test/sym.zip",
   "Zip file size: 207 bytes, number of entries: 1",
-  "lrwxrwxrwx  2.0 unx       11 b- stor 80-Jan-01 00:00 midnight-royale-2.2.0-linux-amd64/midnight-royale",
+  "lrwxrwxrwx  2.0 unx       11 b- stor 80-Jan-01 00:00 midnight-royale-2.3.1-linux-amd64/midnight-royale",
   "1 file, 11 bytes uncompressed, 11 bytes compressed:  0.0%",
 ].join("\n");
 
@@ -91,7 +91,7 @@ const ZIPINFO_TRAVERSAL = [
 const ZIPINFO_BACKSLASH = [
   "Archive:  /tmp/tmp.test/bad.zip",
   "Zip file size: 120 bytes, number of entries: 1",
-  "-rw-r--r--  2.0 unx        3 b- stor 80-Jan-01 00:00 midnight-royale-2.2.0-linux-amd64\\..\\evil",
+  "-rw-r--r--  2.0 unx        3 b- stor 80-Jan-01 00:00 midnight-royale-2.3.1-linux-amd64\\..\\evil",
   "1 file, 3 bytes uncompressed, 3 bytes compressed:  0.0%",
 ].join("\n");
 
@@ -101,7 +101,7 @@ const STABLE_VALID = JSON.stringify({
   app_id: "midnight-royale",
   channel: "stable",
   status: "published",
-  version: "2.2.0",
+  version: "2.3.1",
   artifacts: [
     {
       platform: "linux",
@@ -155,13 +155,13 @@ test("normalizeLinuxArch and getBootstrapArtifact", () => {
 
   const amd64 = M.getBootstrapArtifact("x86_64");
   assert.ok(amd64 !== null);
-  assert.strictEqual(amd64.url, "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-amd64.zip");
-  assert.strictEqual(amd64.sha256, "90358c52c946dc01448d4ae1b1700ea6e21f63306586f96923e8ea5f9fe666b7");
+  assert.strictEqual(amd64.url, "https://0xnorin.app/downloads/2.3.1/midnight-royale-2.3.1-linux-amd64.zip");
+  assert.strictEqual(amd64.sha256, "75ab9cc929ed851d8b7a9299c54497b9fbb01f6dc39cc388a3c0bfec177e794e");
 
   const arm64 = M.getBootstrapArtifact("aarch64");
   assert.ok(arm64 !== null);
-  assert.strictEqual(arm64.url, "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-arm64.zip");
-  assert.strictEqual(arm64.sha256, "4e60cfb534c9a9f0865602a876f2df37401b3a63947b099c744f610c4f99e6ef");
+  assert.strictEqual(arm64.url, "https://0xnorin.app/downloads/2.3.1/midnight-royale-2.3.1-linux-arm64.zip");
+  assert.strictEqual(arm64.sha256, "a624a1b1b9310b07c6fe7c6a04ff5f2854a3493764f90fd1f211e2e978e21b5c");
 
   assert.strictEqual(M.getBootstrapArtifact("riscv64"), null);
 });
@@ -169,9 +169,11 @@ test("normalizeLinuxArch and getBootstrapArtifact", () => {
 test("canInstallPinnedUpdate", () => {
   assert.strictEqual(M.canInstallPinnedUpdate("1.0.9"), true);
   assert.strictEqual(M.canInstallPinnedUpdate("2.1.1"), true);
-  assert.strictEqual(M.canInstallPinnedUpdate("2.2.0-rc.1"), true);
-  assert.strictEqual(M.canInstallPinnedUpdate("2.2.0"), false);
-  assert.strictEqual(M.canInstallPinnedUpdate("2.3.0"), false);
+  assert.strictEqual(M.canInstallPinnedUpdate("2.2.0"), true);
+  assert.strictEqual(M.canInstallPinnedUpdate("2.3.0"), true);
+  assert.strictEqual(M.canInstallPinnedUpdate("2.3.1-rc.1"), true);
+  assert.strictEqual(M.canInstallPinnedUpdate("2.3.1"), false);
+  assert.strictEqual(M.canInstallPinnedUpdate("2.4.0"), false);
   assert.strictEqual(M.canInstallPinnedUpdate("not-semver"), false);
 });
 
@@ -185,12 +187,12 @@ test("parseSha256Sum", () => {
 test("pinned bootstrap URL cannot be replaced by stable.json", () => {
   assert.strictEqual(
     M.BOOTSTRAP_URL,
-    "https://0xnorin.app/downloads/2.2.0/midnight-royale-2.2.0-linux-amd64.zip"
+    "https://0xnorin.app/downloads/2.3.1/midnight-royale-2.3.1-linux-amd64.zip"
   );
   // parseStableJson must surface a version only — no url/sha keys at all.
   const meta = M.parseStableJson(STABLE_VALID);
   assert.ok(meta !== null);
-  assert.strictEqual(meta.version, "2.2.0");
+  assert.strictEqual(meta.version, "2.3.1");
   assert.ok(!("linuxAmd64" in meta));
   assert.ok(!("linuxArm64" in meta));
   assert.ok(!("download_url" in meta));
@@ -200,9 +202,9 @@ test("pinned bootstrap URL cannot be replaced by stable.json", () => {
 test("pinned SHA-256 cannot be replaced by stable.json", () => {
   assert.strictEqual(
     M.BOOTSTRAP_SHA256,
-    "90358c52c946dc01448d4ae1b1700ea6e21f63306586f96923e8ea5f9fe666b7"
+    "75ab9cc929ed851d8b7a9299c54497b9fbb01f6dc39cc388a3c0bfec177e794e"
   );
-  assert.strictEqual(M.BOOTSTRAP_VERSION, "2.2.0");
+  assert.strictEqual(M.BOOTSTRAP_VERSION, "2.3.1");
   assert.strictEqual(M.BOOTSTRAP_EXECUTABLE, "midnight-royale");
 });
 
@@ -285,7 +287,7 @@ test("tar valid expected archive acceptance (bsdtar amd64 + GNU tar arm64)", () 
 });
 
 test("tar missing executable rejection", () => {
-  const noExe = "-rwxr-xr-x 0/0 1911 2026-12-22 20:31 midnight-royale-2.2.0-linux-amd64/README.md\n";
+  const noExe = "-rwxr-xr-x 0/0 2129 2026-12-23 15:49 midnight-royale-2.3.1-linux-amd64/README.md\n";
   assert.strictEqual(M.validateTarList(noExe, "amd64").ok, false);
 });
 

@@ -29,7 +29,7 @@ spade glyph (`♠`) to the Omarchy bar so you can choose between:
 - **`PLAY OVER SSH`** — launches `ssh play.0xnorin.app` directly in your
   configured terminal (zero local installation, ephemeral remote session,
   OpenSSH host key verification preserved).
-- **`DOWNLOAD & INSTALL` / `PLAY (LOCAL)` / `UPDATE TO v2.2.0`** — detects an
+- **`DOWNLOAD & INSTALL` / `PLAY (LOCAL)` / `UPDATE TO v2.3.1`** — detects an
   existing local binary (`~/.local/bin/midnight-royale` or `PATH`), shows its
   version, installs the source-pinned Linux release (`amd64` or `arm64`) into
   `~/.local/bin` with SHA-256 verification and `--version` self-check, and
@@ -73,7 +73,7 @@ Click the `♠` in the bar to open the details panel. Press `Escape` to close it
   with persistent local saves and built-in 11-track audio) and
   `PLAY OVER SSH`.
 - **Update available** — when an older local binary is installed and a newer
-  version is pinned in the plugin, `UPDATE TO v2.2.0` upgrades it locally
+  version is pinned in the plugin, `UPDATE TO v2.3.1` upgrades it locally
   while keeping local saves untouched. When a newer upstream release is
   published beyond the pinned version, the panel displays an informational
   "Update available" hint.
