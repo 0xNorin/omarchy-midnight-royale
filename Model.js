@@ -20,8 +20,9 @@ var SSH_HOST_FINGERPRINT = "SHA256:rhzptoHXUp4e1R77JwxauWNsTjMLG/AbSjBNskxXxcw"
 // Local installation does not trust any remote, unsigned metadata. The
 // artifact URLs, version, archive layouts and SHA-256 digests below are pinned
 // in this reviewed source and were independently confirmed against the
-// production release material (https://0xnorin.app/downloads/2.3.1/SHA256SUMS
-// and the published Linux zip archives) when this release was prepared.
+// GitHub Actions release build (commit 67db499eb74e06b7e146c0fe5e85f63682b0b596,
+// https://github.com/0xNorin/midnight-royale-poker/releases/tag/v2.3.1,
+// SLSA build provenance attested) and https://0xnorin.app/downloads/2.3.1/SHA256SUMS.
 // Nothing fetched from the network can change these values.
 var BOOTSTRAP_VERSION = "2.3.1"
 var BOOTSTRAP_EXECUTABLE = "midnight-royale"
@@ -35,7 +36,7 @@ var BOOTSTRAP_ARTIFACTS = {
   amd64: {
     arch: "amd64",
     url: "https://0xnorin.app/downloads/2.3.1/midnight-royale-2.3.1-linux-amd64.zip",
-    sha256: "75ab9cc929ed851d8b7a9299c54497b9fbb01f6dc39cc388a3c0bfec177e794e",
+    sha256: "915076aabd41c433d4562d98eb2f519e9df3af5ad21813bdde352aadaffe52bd",
     dir: "midnight-royale-2.3.1-linux-amd64",
     allowedDir: "midnight-royale-2.3.1-linux-amd64/",
     executableMember: "midnight-royale-2.3.1-linux-amd64/midnight-royale",
@@ -49,7 +50,7 @@ var BOOTSTRAP_ARTIFACTS = {
   arm64: {
     arch: "arm64",
     url: "https://0xnorin.app/downloads/2.3.1/midnight-royale-2.3.1-linux-arm64.zip",
-    sha256: "a624a1b1b9310b07c6fe7c6a04ff5f2854a3493764f90fd1f211e2e978e21b5c",
+    sha256: "f9753a5ab2e2dafa849d4a0250a7c608d0ba70e6a39f3bd1f706f7c983e05dfa",
     dir: "midnight-royale-2.3.1-linux-arm64",
     allowedDir: "midnight-royale-2.3.1-linux-arm64/",
     executableMember: "midnight-royale-2.3.1-linux-arm64/midnight-royale",

@@ -4,6 +4,16 @@ All notable changes to this plugin are documented here. The plugin follows
 [Semantic Versioning](https://semver.org/). This version number tracks the
 **plugin**, not the game.
 
+## [0.2.3] - 2026-12-23
+
+### Security
+
+- Updated the pinned Midnight Royale `2.3.1` (`linux-amd64` and `linux-arm64`)
+  SHA-256 digests to the GitHub Actions-built, SLSA-attested release artifacts
+  from public commit `67db499eb74e06b7e146c0fe5e85f63682b0b596`
+  (`https://github.com/0xNorin/midnight-royale-poker/releases/tag/v2.3.1`,
+  mirrored byte-identically on `https://0xnorin.app/downloads/2.3.1/`).
+
 ## [0.2.2] - 2026-12-23
 
 ### Fixed

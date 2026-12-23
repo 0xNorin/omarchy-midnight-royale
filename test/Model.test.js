@@ -156,12 +156,12 @@ test("normalizeLinuxArch and getBootstrapArtifact", () => {
   const amd64 = M.getBootstrapArtifact("x86_64");
   assert.ok(amd64 !== null);
   assert.strictEqual(amd64.url, "https://0xnorin.app/downloads/2.3.1/midnight-royale-2.3.1-linux-amd64.zip");
-  assert.strictEqual(amd64.sha256, "75ab9cc929ed851d8b7a9299c54497b9fbb01f6dc39cc388a3c0bfec177e794e");
+  assert.strictEqual(amd64.sha256, "915076aabd41c433d4562d98eb2f519e9df3af5ad21813bdde352aadaffe52bd");
 
   const arm64 = M.getBootstrapArtifact("aarch64");
   assert.ok(arm64 !== null);
   assert.strictEqual(arm64.url, "https://0xnorin.app/downloads/2.3.1/midnight-royale-2.3.1-linux-arm64.zip");
-  assert.strictEqual(arm64.sha256, "a624a1b1b9310b07c6fe7c6a04ff5f2854a3493764f90fd1f211e2e978e21b5c");
+  assert.strictEqual(arm64.sha256, "f9753a5ab2e2dafa849d4a0250a7c608d0ba70e6a39f3bd1f706f7c983e05dfa");
 
   assert.strictEqual(M.getBootstrapArtifact("riscv64"), null);
 });
@@ -202,7 +202,7 @@ test("pinned bootstrap URL cannot be replaced by stable.json", () => {
 test("pinned SHA-256 cannot be replaced by stable.json", () => {
   assert.strictEqual(
     M.BOOTSTRAP_SHA256,
-    "75ab9cc929ed851d8b7a9299c54497b9fbb01f6dc39cc388a3c0bfec177e794e"
+    "915076aabd41c433d4562d98eb2f519e9df3af5ad21813bdde352aadaffe52bd"
   );
   assert.strictEqual(M.BOOTSTRAP_VERSION, "2.3.1");
   assert.strictEqual(M.BOOTSTRAP_EXECUTABLE, "midnight-royale");
